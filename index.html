@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="ur"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>World Ludo</title><style>
+*{box-sizing:border-box}body{font-family:Arial,sans-serif;background:#101827;color:white;text-align:center;margin:0;padding:18px}
+h1{color:#ffd166}.panel{max-width:650px;margin:auto;background:#1e293b;padding:18px;border-radius:16px}
+button,select{padding:12px;border:0;border-radius:9px;font-weight:bold;margin:4px}button{background:#ffd166;cursor:pointer}
+.board{display:grid;grid-template-columns:repeat(15,1fr);width:min(92vw,600px);aspect-ratio:1;margin:18px auto;background:white;border:4px solid white}
+.cell{border:1px solid #cbd5e1;background:#f8fafc;display:flex;align-items:center;justify-content:center;font-size:clamp(8px,2vw,15px);color:#111}
+.r{background:#fecaca}.g{background:#bbf7d0}.y{background:#fef08a}.b{background:#bfdbfe}.center{background:conic-gradient(#ef4444 0 25%,#22c55e 25% 50%,#facc15 50% 75%,#3b82f6 75%)}
+.note{color:#cbd5e1;font-size:14px;line-height:1.6}
+</style></head><body><h1>🌍 ورلڈ لڈو</h1><div class="panel">
+<p>ابتدائی مقامی ڈیمو — ابھی آن لائن ملٹی پلیئر نہیں</p>
+<label>کھلاڑی: <select id="num"><option>2</option><option>3</option><option selected>4</option></select></label>
+<button id="roll">🎲 ڈائس پھینکیں</button><button id="reset">نئی گیم</button>
+<div id="status">سرخ کھلاڑی کی باری</div><div id="board" class="board"></div><p id="msg" class="note">ڈائس پھینکیں، پھر اپنے مہرے کو منتخب کریں۔</p>
+<p class="note">یہ صرف فرنٹ اینڈ نمونہ ہے۔ حقیقی آن لائن رومز کے لیے محفوظ سرور/ڈیٹابیس، اور اشتہارات کے لیے اشتہاری نیٹ ورک کی منظوری درکار ہے۔</p>
+</div><script>
+const names=['سرخ','سبز','پیلا','نیلا'],cl=['r','g','y','b'],homes=[[[1,1],[1,4],[4,1],[4,4]],[[1,10],[1,13],[4,10],[4,13]],[[10,10],[10,13],[13,10],[13,13]],[[10,1],[10,4],[13,1],[13,4]]],starts=[0,13,26,39];
+let path=[];for(let c=1;c<=6;c++)path.push([6,c]);for(let r=5;r>=0;r--)path.push([r,7]);for(let c=8;c<=14;c++)path.push([0,c]);for(let r=1;r<=6;r++)path.push([r,14]);for(let r=7;r<=14;r++)path.push([7,r]);for(let c=13;c>=8;c--)path.push([8,c]);for(let r=9;r<=14;r++)path.push([r,7]);for(let c=6;c>=0;c--)path.push([14,c]);for(let r=13;r>=9;r--)path.push([r,6]);for(let c=5;c>=0;c--)path.push([8,c]);for(let r=7;r>=1;r--)path.push([r,0]);for(let c=1;c<=5;c++)path.push([6,c]);path=path.slice(0,52);
+let n=4,turn=0,dice=null,done=false,pieces=[];
+const board=document.querySelector('#board'),status=document.querySelector('#status'),msg=document.querySelector('#msg');
+function reset(){n=+document.querySelector('#num').value;turn=0;dice=null;done=false;pieces=Array.from({length:n},()=>[-1,-1,-1,-1]);msg.textContent='ڈائس پھینکیں، پھر اپنے مہرے کو منتخب کریں۔';draw()}
+function draw(){board.innerHTML='';let a=Array.from({length:225},()=>({cls:'cell',txt:''}));function paint(r,c,x){a[r*15+c].cls+=' '+x}
+for(let r=0;r<6;r++)for(let c=0;c<6;c++)paint(r,c,'r');for(let r=0;r<6;r++)for(let c=9;c<15;c++)paint(r,c,'g');for(let r=9;r<15;r++)for(let c=9;c<15;c++)paint(r,c,'y');for(let r=9;r<15;r++)for(let c=0;c<6;c++)paint(r,c,'b');
+path.forEach(([r,c])=>paint(r,c,''));for(let r=6;r<=8;r++)for(let c=6;c<=8;c++)paint(r,c,'center');
+a.forEach(x=>{let d=document.createElement('div');d.className=x.cls;d.textContent=x.txt;board.appendChild(d)});
+for(let p=0;p<n;p++)for(let t=0;t<4;t++){let s=pieces[p][t],pos=s<0?homes[p][t]:s>=57?[7,7]:path[(starts[p]+s)%52],cell=board.children[pos[0]*15+pos[1]],b=document.createElement('button');b.textContent=t+1;b.style.background=['#ef4444','#22c55e','#facc15','#60a5fa'][p];b.disabled=p!==turn||dice===null||done;b.onclick=()=>move(p,t);cell.appendChild(b)}
+status.textContent=done?'کھیل ختم':names[turn]+' کی باری'+(dice!==null?' — '+dice:'');document.querySelector('#roll').disabled=done||dice!==null}
+function move(p,t){let s=pieces[p][t];if(s<0){if(dice!==6){msg.textContent='مہرہ نکالنے کے لیے 6 چاہیے۔';advance();return}pieces[p][t]=0}else pieces[p][t]=Math.min(57,s+dice);
+if(pieces[p].every(x=>x===57)){done=true;msg.textContent=names[p]+' جیت گیا!'}else if(dice!==6)turn=(turn+1)%n;dice=null;draw()}
+function advance(){if(dice!==6)turn=(turn+1)%n;dice=null;draw()}
+document.querySelector('#roll').onclick=()=>{dice=1+Math.floor(Math.random()*6);msg.textContent='ڈائس پر '+dice+' آیا؛ اپنا مہرہ منتخب کریں۔';draw()};document.querySelector('#reset').onclick=reset;document.querySelector('#num').onchange=reset;reset();
+</script></body></html>
